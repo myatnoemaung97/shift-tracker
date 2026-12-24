@@ -1,36 +1,199 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Shifto（シフト管理アプリ）
 
-## Getting Started
+**個人開発・開発継続中**
 
-First, run the development server:
+## プロジェクト概要
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Shifto は、複数のアルバイト先のシフトを一つのカレンダーで管理できる Web アプリです。日付を選ぶと、その日の勤務先ごとのシフト、休憩を除いた合計勤務時間、給与の目安を確認できます。
+
+特に工夫したのは、**週の始まりを固定せず、連続する7日間の勤務時間を確認できるようにしたこと**です。勤務先をまたいで合計が28時間を超えると、該当する期間をカレンダー上で色分けします。
+
+## 開発の背景・目的
+
+私は日本に留学中で、複数のアルバイトを掛け持ちしています。勤務先ごとにシフトを管理していたため、「この日にもう一つシフトを入れたら、ほかの勤務先と合わせて何時間になるだろう」と思っても、すぐに答えが出せませんでした。
+
+そこで、勤務先ごとの予定を一つの画面にまとめ、シフトを登録するたびに休憩時間を引いて合計し直す手間を減らしたいと考え、Shifto を開発しました。
+
+## 主な機能
+
+| 機能 | できること |
+| --- | --- |
+| アカウント | メールアドレスとパスワードでの新規登録、ログイン、ログアウト |
+| 勤務先の管理 | 勤務先名、時給、表示色、通常の勤務時間と休憩時間の登録・編集。使わなくなった勤務先のアーカイブと復元 |
+| シフトの管理 | 日付を選んで勤務先、開始・終了時刻、休憩時間を登録。登録済みシフトの編集・削除 |
+| 月間カレンダー | 勤務先を色で区別し、選択した日のシフトと合計勤務時間、推定給与を表示 |
+| 勤務時間の警告 | 1日の実働が8時間を超えると警告を表示。連続する7日間で28時間を超えると該当期間の背景を赤く表示 |
+| 長期休暇の管理 | 夏休みなどの期間を登録・編集・削除し、カレンダーで確認 |
+
+勤務時間の警告は、登録したシフトをもとに予定を見直すための目安です。長期休暇を登録しても、現在は警告の基準は変わりません。
+
+## スクリーンショット
+
+### 月間カレンダー・勤務時間の警告
+
+勤務先ごとにシフトを色分けし、選択した日の勤務時間や推定給与を表示します。
+また、連続する7日間の勤務時間が28時間を超えた場合は、該当する期間を赤色で表示します。
+
+![月間カレンダー](docs/screenshots/calender.png)
+
+### 勤務先の管理
+
+![勤務先の管理](docs/screenshots/jobs.png)
+
+### シフトの登録
+
+![シフトの登録](docs/screenshots/shift-form.png)
+
+## 使用技術
+
+| 用途 | 技術 |
+| --- | --- |
+| フロントエンド・サーバー処理 | Next.js 16（App Router）、React 19、TypeScript |
+| 画面のスタイル・部品 | Tailwind CSS 4、shadcn/ui、Radix UI |
+| データベース・ORM | PostgreSQL、Prisma 7 |
+| 認証 | Supabase Auth、`@supabase/ssr` |
+| 入力値の検証 | Zod 4 |
+| テスト・静的解析 | Node.js のテストランナー、tsx、ESLint |
+
+## システム構成
+
+画面表示とデータの読み書きを一つの Next.js プロジェクトにまとめています。
+
+1. **認証** — [Proxy](proxy.ts) がセッションを更新し、未ログインのユーザーをログイン画面に案内します。
+2. **データの取得** — Server Components でログイン中のユーザーを確認し、Prisma を使って PostgreSQL から本人のデータを取得します。
+3. **画面の操作** — Client Components でカレンダーの日付選択や入力ダイアログの開閉を処理します。表示中の年月と選択日は URL に残すため、再読み込みしても同じ日を確認できます。
+4. **データの更新** — フォームから Server Actions を呼び出します。サーバー側でユーザーと入力内容を確認し、登録・更新・削除を行います。
+
+## データベース設計
+
+[Prisma スキーマ](prisma/schema.prisma)では、次の4つのモデルを定義しています。
+
+| モデル | 保存する情報 | 関係 |
+| --- | --- | --- |
+| `User` | Supabase Auth と共通のユーザー ID、氏名、メールアドレス | 複数の勤務先と長期休暇を持つ |
+| `Job` | 勤務先名、時給、表示色、通常の勤務・休憩時間、アーカイブ日時 | 1人のユーザーに属し、複数のシフトを持つ |
+| `Shift` | 開始・終了日時、休憩時間（分） | 1つの勤務先に属する |
+| `HolidayPeriod` | 休暇名、開始日、終了日 | 1人のユーザーに属する |
+
+パスワードの管理は Supabase Auth に任せています。退職した勤務先をアーカイブすると、`Job.archivedAt` に日時を記録し、勤務先一覧から非表示にします。これにより、過去のシフトを残したまま勤務先を整理できます。
+
+## 工夫した点・技術的な課題
+
+### 週をまたぐシフトを見落とさないための集計
+
+例えば、次のように勤務先 A と B で働き、ほかの日は休みだったとします。表の時間は休憩を除いた実働時間です。
+
+| 日付（2026年） | 7/31（金） | 8/1（土） | 8/2（日） | 8/3（月） | 8/4（火） | 8/5（水） | 8/6（木） |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 勤務先 | A | B | A | 休み | B | 休み | A |
+| 実働時間 | 6時間 | 6時間 | 6時間 | 0時間 | 6時間 | 0時間 | 6時間 |
+
+月曜日から日曜日で区切ると、7月27日の週は18時間、8月3日の週は12時間です。どちらも28時間以内ですが、**7月31日から8月6日までの7日間では合計30時間**になります。
+
+そこで、[勤務時間の集計処理](app/lib/calendarUtils.ts)では、開始日を1日ずつずらしながら7日分を合計しています。
+
+- 勤務先を問わず、日付ごとの実働時間を分単位で `Map` にまとめます。
+- 7日分の合計が1,680分（28時間）を超えたら、その期間の表示対象日を `Set` に入れます。複数の期間に含まれる日も重複せずに扱えます。
+- カレンダーの端にある日も判定できるように、[シフトの取得処理](app/%28dashboard%29/shifts/page.tsx)では、画面に表示する42日間に加えて前後6日分ずつ取得します。
+
+### 休憩時間と給与の計算
+
+[勤務時間と給与の計算](app/lib/shiftUtils.ts)を画面から切り離し、シフトごとの表示と1日の集計で同じ実働時間の計算を使っています。例えば、時給1,300円で9時から17時まで勤務し、60分休憩した場合、実働は7時間、推定給与は9,100円です。
+
+[入力チェック](app/lib/zod/schemas.ts)では、終了時刻が開始時刻以前の場合や、休憩時間が勤務時間以上になる場合にエラーを表示します。
+
+### 日本時間での日付の扱い
+
+日本時間の午前0時は、UTC では前日の午後3時です。そのまま UTC の日付で集計すると、深夜のシフトが前日に表示されてしまいます。[日時の変換処理](app/lib/dateUtils.ts)では、入力した日付と時刻に日本時間（UTC+9）を指定し、集計時も日本時間の日付でグループ分けしています。
+
+### ユーザーごとのデータの管理
+
+シフトの所有者は勤務先を通じて確認します。[シフトの更新処理](app/lib/actions/shifts.ts)では、編集するシフトと変更先の勤務先が、どちらもログイン中のユーザーに属することを確認しています。
+
+## ディレクトリ構成
+
+```text
+app/
+├── (dashboard)/      勤務先・シフト・設定の各画面と共通レイアウト
+├── login/            ログイン画面
+├── signup/           新規登録画面
+├── lib/
+│   ├── actions/      認証とデータの登録・更新・削除
+│   ├── supabase/     サーバー用・ブラウザ用の認証クライアント
+│   ├── zod/          入力チェック
+│   ├── calendarUtils.ts
+│   ├── dateUtils.ts
+│   └── shiftUtils.ts
+└── ui/               シフトや勤務先など、機能ごとの画面部品
+components/           サイドバー、認証フォーム、共通の UI 部品
+prisma/               スキーマ、マイグレーション、開発用のサンプルデータ
+tests/                勤務時間の計算などの自動テスト
+prisma.config.ts      Prisma CLI の設定
+proxy.ts              セッションの更新とログイン状態の確認
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 環境構築・起動方法
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 1. 開発環境を用意する
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Node.js 24、pnpm 11（動作確認環境）
+- 開発用の空の PostgreSQL データベース
+- メールアドレスとパスワードによる新規登録が有効な Supabase プロジェクト
 
-## Learn More
+Supabase の PostgreSQL を利用することもできます。以下のコマンドはリポジトリのルートで実行してください。
 
-To learn more about Next.js, take a look at the following resources:
+### 2. 環境変数を設定する
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+[.env.example](.env.example) をコピーし、作成した `.env` に次の4項目を設定します。すでに `.env` がある場合は、上書きせずに内容を確認してください。
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cp -n .env.example .env
+```
 
-## Deploy on Vercel
+| 環境変数 | 設定する値 |
+| --- | --- |
+| `DATABASE_URL` | アプリが使用する PostgreSQL の接続文字列 |
+| `DIRECT_URL` | Prisma CLI がマイグレーションに使用する、同じデータベースへの直接接続文字列 |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase プロジェクトの URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase のクライアント用公開キー（anon キー） |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+[Prisma の設定](prisma.config.ts)もルートの `.env` を読み込みます。データベースの接続文字列や Supabase の秘密鍵は `NEXT_PUBLIC_` で始まる変数に入れず、`.env` は Git に追加しないでください。
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 3. パッケージをインストールしてテーブルを作成する
+
+```bash
+pnpm install --frozen-lockfile
+pnpm exec prisma migrate deploy
+```
+
+インストール時に [package.json](package.json) の `postinstall` で Prisma Client が生成されます。マイグレーションの実行前に、`DIRECT_URL` が開発用の空のデータベースを指していることを確認してください。サンプルデータの登録は不要です。
+
+### 4. 開発サーバーを起動する
+
+```bash
+pnpm dev
+```
+
+ブラウザで `http://localhost:3000` を開き、「新規登録」からアカウントを作成します。Supabase でメール確認が有効な場合は、確認メールのリンクを開いてからログインしてください。登録時にセッションが発行された場合は、そのままカレンダーに移動します。
+
+最初に「勤務先」から勤務先を登録し、「シフト」で日付を選んで「シフトを作成」を押してください。
+
+## テスト方法
+
+依存パッケージのインストール後、以下のコマンドで確認できます。
+
+| コマンド | 確認内容 |
+| --- | --- |
+| `pnpm test` | 勤務時間・給与の計算、入力チェック、日本時間での日付、連続する7日間の警告 |
+| `pnpm exec tsc --noEmit --incremental false` | TypeScript の型チェック |
+| `pnpm lint` | ESLint による静的解析 |
+| `pnpm build` | 本番用ビルド。Google Fonts からフォントを取得するため、ネットワーク接続が必要です |
+
+[自動テスト](tests/shifts.test.ts)では、28時間ちょうどの場合と1分超えた場合、年をまたぐ場合、カレンダーの表示範囲外にシフトがある場合などを確認しています。`pnpm test` はテスト用のデータを使うため、データベースや Supabase への接続は不要です。
+
+## 今後の改善点
+
+- 複数の勤務先でシフトの時間帯が重なったときに、登録前に気付けるようにする。
+- 日付をまたぐシフトに対応し、日ごとの実働時間を正しく計算できるようにする。
+- 現在は勤務先に設定した時給で過去のシフトも計算しているため、時給の変更履歴を保存し、勤務当時の時給で給与を計算できるようにする。
+- 別のユーザーのデータを閲覧・変更できないことを継続的に確認できるように、認証と権限の自動テストを追加する。
