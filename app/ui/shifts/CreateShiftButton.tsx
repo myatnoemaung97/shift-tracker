@@ -22,7 +22,7 @@ export default function CreateShiftButton({
       mode="create"
       action={action}
       trigger={
-        <Button size="sm" className="bg-indigo-500 hover:bg-indigo-600">
+        <Button size="sm" className="md:py-5 bg-indigo-500 hover:bg-indigo-600 md:text-lg">
           <FaPlus />
           シフトを作成
         </Button>

@@ -10,7 +10,7 @@ export function CreateJobButton() {
       className="flex items-center px-5 py-3 bg-indigo-500 text-white rounded-md hover:bg-indigo-600 transition-colors"
     >
       <Plus className="size-4 me-1" />{" "}
-      <span className="text-sm">勤務先を追加</span>
+      <span className="text-sm md:text-lg">勤務先を追加</span>
     </Link>
   );
 }

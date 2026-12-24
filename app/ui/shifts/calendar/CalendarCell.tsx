@@ -104,7 +104,7 @@ export default function CalendarCell({
           ></div>
         )}
         <span
-          className={clsx(" text-[10px] md:text-[14px]", {
+          className={clsx(" text-[10px] md:text-[14px] font-semibold", {
             "text-red-500": isAHoliday,
             "font-extrabold": isToday,
             "mt-1": !isToday,
@@ -114,10 +114,10 @@ export default function CalendarCell({
         </span>
       </div>
       <div className="pb-1 pe-1">
-        <div className="flex gap-1 justify-end items-start mt-1">
+        <div className="flex gap-1 md:gap-2 justify-end items-start mt-1">
           {shifts.map((shift) => (
             <div
-              className={`size-1 md:size-3 rounded-full ${colorMap[shift.job.color].background}`}
+              className={`size-1 md:size-4 rounded-full ${colorMap[shift.job.color].background}`}
               key={shift.id}
             ></div>
           ))}
