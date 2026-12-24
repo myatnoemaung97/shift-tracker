@@ -1,16 +1,8 @@
 import { deleteShift } from "@/app/lib/actions/shifts";
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from "lucide-react";
 
-export function DeleteShiftButton({
-  id,
-  year,
-  month,
-}: {
-  id: string;
-  year: number;
-  month: number;
-}) {
-  const action = deleteShift.bind(null, id, year, month);
+export function DeleteShiftButton({ id }: { id: string }) {
+  const action = deleteShift.bind(null, id);
 
   return (
     <form action={action}>

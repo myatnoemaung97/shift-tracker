@@ -1,43 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* 
----break--- */
 @custom-variant dark (&:is(.dark *));
-/* 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-} */
-
 html {
   padding: 0;
   margin: 0;
   box-sizing: border-box;
 }
 
-/* 
----break--- */
 
 @theme inline {
   --font-heading: var(--font-sans);
@@ -82,8 +52,6 @@ html {
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* 
----break--- */
 
 :root {
   --background: oklch(1 0 0);
@@ -120,8 +88,6 @@ html {
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* 
----break--- */
 
 .dark {
   --background: oklch(0.145 0 0);
@@ -157,8 +123,6 @@ html {
   --sidebar-ring: oklch(0.556 0 0);
 }
 
-/* 
----break--- */
 
 @layer base {
   * {

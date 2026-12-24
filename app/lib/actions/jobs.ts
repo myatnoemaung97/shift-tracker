@@ -4,13 +4,14 @@ import { prisma } from "@/app/lib/prisma";
 import { redirectAndRevalidate } from "@/app/lib/helpers";
 import { CreateJob, UpdateJob } from "@/app/lib/zod/schemas";
 import { JobState } from "@/app/lib/types";
-import { createClient } from "@/app/lib/supabase/server";
+import { getUser } from "@/app/lib/actions/auth";
 import { cookies } from "next/headers";
 
 export async function createJob(
   prevState: JobState | undefined,
   formData: FormData,
 ) {
+  const user = await getUser();
   const validatedFields = CreateJob.safeParse({
     name: formData.get("name"),
     hourlyWage: formData.get("hourlyWage"),
@@ -46,34 +47,22 @@ export async function createJob(
     defaultRestMinutes,
   } = validatedFields.data;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
-    return { message: "ログインが必要です。" };
-  }
-  if (user) {
-    try {
-      await prisma.job.create({
-        data: {
-          name: name,
-          hourlyWage: hourlyWage,
-          color: color,
-          userId: user.id,
-          defaultStart: defaultStart?.toString() || null,
-          defaultEnd: defaultEnd?.toString() || null,
-          defaultRestMinutes: defaultRestMinutes || null,
-        },
-      });
-    } catch (error) {
-      console.error(error);
-      return {
-        message: "勤務先を作成できませんでした。入力内容を確認してください。",
-      };
-    }
+  try {
+    await prisma.job.create({
+      data: {
+        name: name,
+        hourlyWage: hourlyWage,
+        color: color,
+        userId: user.id,
+        defaultStart: defaultStart?.toString() || null,
+        defaultEnd: defaultEnd?.toString() || null,
+        defaultRestMinutes: defaultRestMinutes ?? null,
+      },
+    });
+  } catch {
+    return {
+      message: "勤務先を作成できませんでした。入力内容を確認してください。",
+    };
   }
 
   (await cookies()).set("toast", "勤務先を作成しました。", { maxAge: 3 });
@@ -85,6 +74,7 @@ export async function updateJob(
   prevState: JobState | undefined,
   formData: FormData,
 ) {
+  const user = await getUser();
   const validatedFields = UpdateJob.safeParse({
     name: formData.get("name"),
     hourlyWage: formData.get("hourlyWage"),
@@ -121,21 +111,18 @@ export async function updateJob(
 
   try {
     await prisma.job.update({
-      where: {
-        id: id,
-      },
+      where: { id, userId: user.id },
       data: {
         name: name,
         hourlyWage: hourlyWage,
         color: color,
         defaultStart: defaultStart?.toString() || null,
         defaultEnd: defaultEnd?.toString() || null,
-        defaultRestMinutes: defaultRestMinutes || null,
+        defaultRestMinutes: defaultRestMinutes ?? null,
       },
     });
-  } catch (error) {
-    console.error(error);
-    return { message: "Database Error: Failed to Update Invoice." };
+  } catch {
+    return { message: "勤務先を更新できませんでした。" };
   }
 
   (await cookies()).set("toast", "勤務先を更新しました。", { maxAge: 3 });
@@ -143,28 +130,34 @@ export async function updateJob(
 }
 
 export async function archiveJob(id: string) {
-  await prisma.job.update({
-    where: {
-      id,
-    },
+  const user = await getUser();
+  if (typeof id !== "string" || !id) return;
+
+  const result = await prisma.job.updateMany({
+    where: { id, userId: user.id },
     data: {
       archivedAt: new Date(),
     },
   });
+
+  if (!result.count) return;
 
   (await cookies()).set("toast", "勤務先を非表示にしました。", { maxAge: 3 });
   redirectAndRevalidate("/jobs");
 }
 
 export async function restoreJob(id: string) {
-  await prisma.job.update({
-    where: {
-      id,
-    },
+  const user = await getUser();
+  if (typeof id !== "string" || !id) return;
+
+  const result = await prisma.job.updateMany({
+    where: { id, userId: user.id },
     data: {
       archivedAt: null,
     },
   });
+
+  if (!result.count) return;
 
   (await cookies()).set("toast", "勤務先を復元しました。", { maxAge: 3 });
   redirectAndRevalidate("/settings");

@@ -10,11 +10,10 @@ import {
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { HolidayPeriod } from "@/app/generated/prisma/browser";
 import EditHolidayButton from "@/app/ui/holidays/EditHolidayButton";
-import DeleteHolidayButton  from "@/app/ui/holidays/DeleteHolidayButton";
+import DeleteHolidayButton from "@/app/ui/holidays/DeleteHolidayButton";
 
 export default function HolidayActionButton({
   period,
-
 }: {
   period: HolidayPeriod;
 }) {
@@ -32,11 +31,6 @@ export default function HolidayActionButton({
             <EditHolidayButton period={period} />
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            {/* <DeleteShiftButton
-              id={shift.id}
-              year={shift.start.getFullYear()}
-              month={shift.start.getMonth() + 1}
-            /> */}
             <DeleteHolidayButton id={period.id} />
           </DropdownMenuItem>
         </DropdownMenuGroup>

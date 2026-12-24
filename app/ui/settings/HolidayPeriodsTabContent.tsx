@@ -9,7 +9,7 @@ export default function HolidayPeriodsTabContent({ holidayPeriods } : { holidayP
         <div>
           <h1 className="text-lg font-semibold mb-1">長期休暇</h1>
           <span className="text-sm text-muted-foreground">
-            長期休暇の期間を設定すると、その期間中は週40時間の上限で計算されます。
+            長期休暇はカレンダーに表示されます。週28時間の警告基準は変わりません。
           </span>
         </div>
         <CreateHolidayDialog />

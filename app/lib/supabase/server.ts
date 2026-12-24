@@ -21,7 +21,7 @@ export async function createClient() {
           } catch {
             // Called from a Server Component.
             // Cookies can't be modified here.
-            // Middleware should handle refreshing the session.
+            // Proxy refreshes the session on protected routes.
           }
         },
       },

@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { calculateShiftTotals } from "@/app/lib/shiftUtils";
 import { FaTriangleExclamation } from "react-icons/fa6";
 import { HolidayPeriod } from "@/app/generated/prisma/browser";
-import { FaCircle } from "react-icons/fa6";
+import { formatLocalDate, shiftsPath, todayInJapan } from "@/app/lib/dateUtils";
 import { holidayIcons } from "@/app/lib/constants/holiday";
 
 export default function CalendarCell({
@@ -17,8 +17,6 @@ export default function CalendarCell({
   month,
   isSelected,
   shifts,
-  setSelectedDate,
-  weeklyHours,
   isWeeklyLimitExceeded,
   holidayPeriod,
 }: {
@@ -27,12 +25,10 @@ export default function CalendarCell({
   month: number;
   isSelected: boolean;
   shifts: ShiftWithJob[];
-  setSelectedDate: (date: Date) => void;
-  weeklyHours: number;
   isWeeklyLimitExceeded: boolean;
   holidayPeriod: HolidayPeriod | undefined;
 }) {
-  const today = new Date();
+  const today = todayInJapan();
   const router = useRouter();
 
   const isToday =
@@ -53,18 +49,11 @@ export default function CalendarCell({
   const totalMinutes = calculateShiftTotals(shifts).totalMinutes;
 
   function handleClick(clickedDate: Date) {
-    setSelectedDate(clickedDate);
-
+    const path = shiftsPath(formatLocalDate(clickedDate));
     if (clickedDate.getMonth() !== month) {
-      router.replace(
-        `/shifts?year=${clickedDate.getFullYear()}&month=${clickedDate.getMonth() + 1}&selected=${clickedDate.getDate()}`,
-      );
+      router.replace(path);
     } else {
-      window.history.replaceState(
-        null,
-        "",
-        `/shifts?year=${clickedDate.getFullYear()}&month=${clickedDate.getMonth() + 1}&selected=${clickedDate.getDate()}`,
-      );
+      window.history.replaceState(null, "", path);
     }
   }
 
@@ -87,14 +76,9 @@ export default function CalendarCell({
         {totalMinutes > 480 && (
           <FaTriangleExclamation className="text-yellow-400" />
         )}
-        {holidayPeriod && (
-        <div>
-          {holidayIcons[holidayPeriod.name]}
-        </div>
-      )}
+        {holidayPeriod && <div>{holidayIcons[holidayPeriod.name] ?? "📅"}</div>}
       </div>
 
-      
       <div className="flex flex-col items-center me-1">
         {isToday && (
           <div

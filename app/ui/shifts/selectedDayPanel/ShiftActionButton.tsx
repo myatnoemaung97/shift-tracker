@@ -34,11 +34,7 @@ export default function ShiftActionButton({
             <EditShiftButton jobs={jobs} shift={shift} />
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <DeleteShiftButton
-              id={shift.id}
-              year={shift.start.getFullYear()}
-              month={shift.start.getMonth() + 1}
-            />
+            <DeleteShiftButton id={shift.id} />
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

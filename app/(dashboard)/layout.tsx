@@ -35,10 +35,9 @@ export default async function DashboardLayout({
           />
         </header>
 
-        <main className="flex flex-1 flex-col p-4 bg-zinc-50">{children}</main>
+        <div className="flex flex-1 flex-col p-4 bg-zinc-50">{children}</div>
       </SidebarInset>
     </SidebarProvider>
 
-    // <>{children}</>
   );
 }

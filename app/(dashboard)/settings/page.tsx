@@ -38,7 +38,7 @@ export default async function Page() {
           <TabsTrigger value="archived">アーカイブ済み勤務先</TabsTrigger>
         </TabsList>
         <TabsContent value="account">
-          <AccountSettingsTabContent />
+          <AccountSettingsTabContent email={user.email} />
         </TabsContent>
         <TabsContent value="archived">
           <ArchivedJobsTabContent jobs={jobs} />

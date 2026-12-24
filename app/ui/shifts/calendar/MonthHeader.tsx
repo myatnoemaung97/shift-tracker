@@ -1,43 +1,33 @@
 "use client";
 
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
+
+import { formatLocalDate, shiftsPath, todayInJapan } from "@/app/lib/dateUtils";
 
 export default function MonthHeader({
   year,
   month,
-  setSelectedDate,
 }: {
   year: number;
   month: number;
-  setSelectedDate: (date: Date) => void;
 }) {
-  const pathname = usePathname();
   const router = useRouter();
 
   function handleMonthChange(direction: "left" | "right") {
-    const date = new Date(year, month);
-
-    date.setMonth(date.getMonth() + (direction === "right" ? 1 : -1));
-
-    router.replace(
-      `${pathname}?year=${date.getFullYear()}&month=${date.getMonth() + 1}&selected=urlSelectedDate`,
-    );
+    const date = new Date(year, month + (direction === "right" ? 1 : -1), 1);
+    router.replace(shiftsPath(formatLocalDate(date)));
   }
 
   function handleTodayButtonClick() {
-    const today = new Date();
-    router.replace(
-      `${pathname}?year=${today.getFullYear()}&month=${today.getMonth() + 1}&selected=${today.getDate()}`,
-    );
-
-    setSelectedDate(today);
+    router.replace(shiftsPath(formatLocalDate(todayInJapan())));
   }
 
   return (
     <div className="py-2 px-1 flex justify-between items-center">
       <button
         type="button"
+        aria-label="前月"
         onClick={() => handleMonthChange("left")}
         className="size-8 md:size-10 border border-gray-200 shadow-xs rounded-md flex items-center justify-center cursor-pointer"
       >
@@ -57,6 +47,7 @@ export default function MonthHeader({
 
       <button
         type="button"
+        aria-label="翌月"
         onClick={() => handleMonthChange("right")}
         className="size-8 md:size-10  border border-gray-200 shadow-xs rounded-md flex items-center justify-center cursor-pointer"
       >

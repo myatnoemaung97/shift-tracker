@@ -1,5 +1,5 @@
 import { Job } from "@/app/generated/prisma/browser";
-import { formatLocalDate } from "@/app/lib/calendarUtils";
+import { formatDateInput } from "@/app/lib/dateUtils";
 import { clsx } from "clsx";
 import { colorMap } from "@/app/lib/colorMap";
 import { RestoreJobButton } from "./buttons";
@@ -19,9 +19,11 @@ export default function ArchivedJobCard({ job }: { job: Job }) {
         </div>
         <div className="flex gap-2 text-xs">
           <span>時給：¥{job.hourlyWage}</span>
-          <span>作成日: {formatLocalDate(job.createdAt)}</span>
+          <span>作成日: {formatDateInput(job.createdAt)}</span>
 
-          <span>アーカイブ日: {formatLocalDate(job?.archivedAt!)}</span>
+          {job.archivedAt && (
+            <span>アーカイブ日: {formatDateInput(job.archivedAt)}</span>
+          )}
         </div>
       </div>
       <RestoreJobButton id={job.id} />

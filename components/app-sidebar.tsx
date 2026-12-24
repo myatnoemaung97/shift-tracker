@@ -3,19 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  CalendarDays,
-  BriefcaseBusiness,
-  LayoutDashboard,
-  Settings,
-  JapaneseYen
-} from "lucide-react";
+import { CalendarDays, BriefcaseBusiness, LogOut, Settings } from "lucide-react";
+import LogoutButton from "@/app/ui/auth/LogOutButton";
 
 import {
   Sidebar,
   SidebarHeader,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarGroupContent,
@@ -26,11 +20,6 @@ import {
 } from "@/components/ui/sidebar";
 
 const navigation = [
-  // {
-  //   title: "ホーム",
-  //   href: "/",
-  //   icon: LayoutDashboard,
-  // },
   {
     title: "勤務先",
     href: "/jobs",
@@ -40,11 +29,6 @@ const navigation = [
     title: "シフト",
     href: "/shifts",
     icon: CalendarDays,
-  },
-  {
-    title: "収入",
-    href: "/earnings",
-    icon: JapaneseYen,
   },
   {
     title: "設定",
@@ -59,7 +43,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar {...props}>
       <SidebarHeader className="border-b py-6 bg-white">
-        <div className="flex justify-center">
+        <Link href="/" className="flex justify-center">
           <Image
             src="/shifto-logo.png"
             alt="Shifto"
@@ -67,7 +51,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
             height={36}
             priority
           />
-        </div>
+        </Link>
       </SidebarHeader>
 
       <SidebarContent className="bg-white">
@@ -93,12 +77,18 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                   </SidebarMenuItem>
                 );
               })}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <LogoutButton>
+                    <LogOut />
+                    <span>ログアウト</span>
+                  </LogoutButton>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-
-      <SidebarFooter>{/* User profile / Logout goes here */}</SidebarFooter>
 
       <SidebarRail />
     </Sidebar>

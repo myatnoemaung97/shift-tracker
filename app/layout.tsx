@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { notoSansJp } from '@/app/ui/fonts';``
+import { notoSansJp } from '@/app/ui/fonts';
 
 export const metadata: Metadata = {
   title: "Shifto",

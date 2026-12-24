@@ -42,36 +42,47 @@ export async function signup(
       data: {
         name,
       },
-      // emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
     },
   });
 
-  if (error) {
+  if (error || !data.user) {
     return {
       values: { name, email },
-      message: error.message,
+      message:
+        error?.code === "over_email_send_rate_limit"
+          ? "確認メールの送信上限に達しました。時間をおいて再度お試しください。"
+          : error?.code === "email_address_not_authorized"
+            ? "現在、このメールアドレスには確認メールを送信できません。"
+            : "アカウントを作成できませんでした。入力内容を確認してください。",
       success: false,
     };
   }
 
-  /**
-   * If you also want to create a Prisma user row immediately, you can do it here.
-   * But in many Supabase setups, it's better to create the app user after email verification
-   * or based on the authenticated Supabase user ID.
-   */
-
-  if (data.user) {
-    await prisma.user.create({
-      data: {
-        id: data.user.id,
-        email,
-        name,
-      },
-    });
+  // A repeated signup can return a placeholder user without identities.
+  if (data.session || data.user.identities?.length !== 0) {
+    try {
+      await prisma.user.create({
+        data: {
+          id: data.user.id,
+          email: data.user.email ?? email,
+          name,
+        },
+      });
+    } catch {
+      return {
+        values: { name, email },
+        message: "アカウント情報を保存できませんでした。",
+        success: false,
+      };
+    }
   }
 
+  // Supabase signs the user in immediately when email confirmation is off.
+  if (data.session) redirect("/shifts");
+
   return {
-    message: "確認メールを送信しました。メールをご確認ください。",
+    message:
+      "確認メールが届いたら、メール内のリンクから登録を完了してください。登録済みの方はログインしてください。",
     success: true,
   };
 }
@@ -119,9 +130,10 @@ export async function getUser() {
 
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  if (error || !user) redirect("/login");
 
   return user;
 }

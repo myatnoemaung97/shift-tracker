@@ -14,11 +14,12 @@ const timeString = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, {
  * Useful for optional form fields like defaultRestMinutes.
  */
 const optionalNonNegativeNumber = z
-  .union([z.coerce.number(), z.literal("")])
+  .union([z.literal(""), z.coerce.number()])
   .transform((value) => (value === "" ? undefined : value))
   .pipe(
     z
       .number()
+      .int("分単位で入力してください。")
       .min(0, {
         error: "0以上の値を入力してください。",
       })
@@ -30,10 +31,10 @@ const optionalNonNegativeNumber = z
  * Useful for shift restMinutes where empty should mean 0.
  */
 const nonNegativeNumberWithBlankAsZero = z
-  .union([z.coerce.number(), z.literal("")])
+  .union([z.literal(""), z.coerce.number()])
   .transform((value) => (value === "" ? 0 : value))
   .pipe(
-    z.number().min(0, {
+    z.number().int("分単位で入力してください。").min(0, {
       error: "0以上の値を入力してください。",
     }),
   );
@@ -114,7 +115,7 @@ export const SignupSchema = z
       .trim()
       .pipe(z.email("正しいメールアドレスを入力してください。")),
 
-    password: z.string().min(6, "パスワードは6文字以上で入力してください。"),
+    password: z.string().min(8, "パスワードは8文字以上で入力してください。"),
 
     confirmPassword: z.string().min(1, "確認用パスワードを入力してください。"),
   })
@@ -137,6 +138,7 @@ export const LoginSchema = z.object({
  */
 export const CreateShift = z
   .object({
+    date: z.iso.date(),
     jobId: z.string().trim().min(1, {
       error: "勤務先を選択してください。",
     }),
@@ -162,11 +164,11 @@ export const CreateShift = z
 
     const workedMinutes = endTotalMinutes - startTotalMinutes;
 
-    if (data.restMinutes > workedMinutes) {
+    if (data.restMinutes >= workedMinutes) {
       ctx.addIssue({
         code: "custom",
         path: ["restMinutes"],
-        message: "休憩時間が勤務時間を超えています。",
+        message: "休憩時間は勤務時間より短くしてください。",
       });
     }
   });

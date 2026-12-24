@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { prisma } from "@/app/lib/prisma";
-import { createClient } from "@/app/lib/supabase/server";
+import { getUser } from "@/app/lib/actions/auth";
 import { redirectAndRevalidate } from "@/app/lib/helpers";
 import { CreateHoliday, UpdateHoliday } from "@/app/lib/zod/schemas";
 import type { HolidayState } from "@/app/lib/types";
@@ -15,6 +15,7 @@ export async function createHoliday(
   prevState: HolidayState | undefined,
   formData: FormData,
 ) {
+  const user = await getUser();
   const validatedFields = CreateHoliday.safeParse({
     name: formData.get("name"),
     startDate: formData.get("startDate"),
@@ -35,21 +36,6 @@ export async function createHoliday(
 
   const { name, startDate, endDate } = validatedFields.data;
 
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
-    return {
-      errors: {},
-      values: {},
-      message: "ログインが必要です。",
-    };
-  }
-
   try {
     await prisma.holidayPeriod.create({
       data: {
@@ -59,9 +45,7 @@ export async function createHoliday(
         userId: user.id,
       },
     });
-  } catch (err) {
-    console.error(err);
-
+  } catch {
     return {
       errors: {},
       values: {
@@ -89,6 +73,7 @@ export async function updateHoliday(
   prevState: HolidayState | undefined,
   formData: FormData,
 ) {
+  const user = await getUser();
   const validatedFields = UpdateHoliday.safeParse({
     name: formData.get("name"),
     startDate: formData.get("startDate"),
@@ -111,18 +96,14 @@ export async function updateHoliday(
 
   try {
     await prisma.holidayPeriod.update({
-      where: {
-        id,
-      },
+      where: { id, userId: user.id },
       data: {
         name,
         startDate,
         endDate,
       },
     });
-  } catch (err) {
-    console.error(err);
-
+  } catch {
     return {
       errors: {},
       values: {
@@ -142,11 +123,14 @@ export async function updateHoliday(
 }
 
 export async function deleteHoliday(id: string) {
-  await prisma.holidayPeriod.delete({
-    where: {
-      id,
-    },
+  const user = await getUser();
+  if (typeof id !== "string" || !id) return;
+
+  const result = await prisma.holidayPeriod.deleteMany({
+    where: { id, userId: user.id },
   });
+
+  if (!result.count) return;
 
   (await cookies()).set("toast", "長期休暇を削除しました。", {
     maxAge: 3,

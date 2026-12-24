@@ -1,18 +1,45 @@
+import type { Prisma } from "@/app/generated/prisma/client";
+import { japanTime } from "../app/lib/dateUtils";
 import { prisma } from "@/app/lib/prisma";
 
 async function main() {
-  const user = await prisma.user.findFirst();
-
-  if (!user) {
+  const userId = process.env.SEED_USER_ID;
+  const url = new URL(process.env.DATABASE_URL ?? "about:blank");
+  if (
+    process.env.NODE_ENV === "production" ||
+    !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+    url.searchParams.has("host") ||
+    !userId
+  ) {
     throw new Error(
-      "No user found. Create an account first before running the seed.",
+      "Use a local development database and set SEED_USER_ID to an empty demo account.",
     );
   }
 
-  await prisma.shift.deleteMany();
-  await prisma.job.deleteMany();
+  await prisma.$transaction(
+    async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          _count: { select: { jobs: true, holidayPeriods: true } },
+        },
+      });
+      if (!user || user._count.jobs || user._count.holidayPeriods) {
+        throw new Error(
+          "The demo account must exist and have no jobs or vacations.",
+        );
+      }
 
-  const lawson = await prisma.job.create({
+      await createDemoData(tx, user.id);
+    },
+    { isolationLevel: "Serializable" },
+  );
+  console.log("✅ Seed completed");
+}
+
+async function createDemoData(tx: Prisma.TransactionClient, userId: string) {
+  const lawson = await tx.job.create({
     data: {
       name: "Lawson",
       color: "red",
@@ -20,11 +47,11 @@ async function main() {
       defaultStart: "09:00",
       defaultEnd: "17:00",
       defaultRestMinutes: 60,
-      userId: user.id,
+      userId,
     },
   });
 
-  const hotel = await prisma.job.create({
+  const hotel = await tx.job.create({
     data: {
       name: "Hotel",
       color: "blue",
@@ -32,11 +59,11 @@ async function main() {
       defaultStart: "10:00",
       defaultEnd: "18:00",
       defaultRestMinutes: 30,
-      userId: user.id,
+      userId,
     },
   });
 
-  const restaurant = await prisma.job.create({
+  const restaurant = await tx.job.create({
     data: {
       name: "Restaurant",
       color: "green",
@@ -44,11 +71,11 @@ async function main() {
       defaultStart: "11:00",
       defaultEnd: "19:00",
       defaultRestMinutes: 45,
-      userId: user.id,
+      userId,
     },
   });
 
-  const convenienceStore = await prisma.job.create({
+  await tx.job.create({
     data: {
       name: "FamilyMart",
       color: "yellow",
@@ -56,12 +83,12 @@ async function main() {
       defaultStart: "08:00",
       defaultEnd: "16:00",
       defaultRestMinutes: 60,
-      archivedAt: new Date(2026, 2, 15), // March 15, 2026
-      userId: user.id,
+      archivedAt: japanTime("2026-03-15", "00:00"), // March 15, 2026
+      userId,
     },
   });
 
-  const cafe = await prisma.job.create({
+  const cafe = await tx.job.create({
     data: {
       name: "Cafe",
       color: "purple",
@@ -69,12 +96,12 @@ async function main() {
       defaultStart: "07:30",
       defaultEnd: "15:30",
       defaultRestMinutes: 45,
-      archivedAt: new Date(2026, 4, 10), // May 10, 2026
-      userId: user.id,
+      archivedAt: japanTime("2026-05-10", "00:00"), // May 10, 2026
+      userId,
     },
   });
 
-  const tutoring = await prisma.job.create({
+  await tx.job.create({
     data: {
       name: "English Tutor",
       color: "orange",
@@ -82,25 +109,25 @@ async function main() {
       defaultStart: "18:00",
       defaultEnd: "20:00",
       defaultRestMinutes: 0,
-      archivedAt: new Date(2026, 0, 20), // January 20, 2026
-      userId: user.id,
+      archivedAt: japanTime("2026-01-20", "00:00"), // January 20, 2026
+      userId,
     },
   });
 
-  await prisma.shift.createMany({
+  await tx.shift.createMany({
     data: [
       // =========================
       // Week 1 (Normal)
       // =========================
       {
-        start: new Date(2026, 6, 1, 9, 0),
-        end: new Date(2026, 6, 1, 17, 0),
+        start: japanTime("2026-07-01", "09:00"),
+        end: japanTime("2026-07-01", "17:00"),
         restMinutes: 60,
         jobId: lawson.id,
       },
       {
-        start: new Date(2026, 6, 3, 17, 0),
-        end: new Date(2026, 6, 3, 22, 0),
+        start: japanTime("2026-07-03", "17:00"),
+        end: japanTime("2026-07-03", "22:00"),
         restMinutes: 15,
         jobId: restaurant.id,
       },
@@ -111,32 +138,32 @@ async function main() {
       // Total = 33 hours
       // =========================
       {
-        start: new Date(2026, 6, 6, 9, 0),
-        end: new Date(2026, 6, 6, 17, 0),
+        start: japanTime("2026-07-06", "09:00"),
+        end: japanTime("2026-07-06", "17:00"),
         restMinutes: 60, // 7h
         jobId: lawson.id,
       },
       {
-        start: new Date(2026, 6, 7, 10, 0),
-        end: new Date(2026, 6, 7, 18, 0),
+        start: japanTime("2026-07-07", "10:00"),
+        end: japanTime("2026-07-07", "18:00"),
         restMinutes: 60, // 7h
         jobId: hotel.id,
       },
       {
-        start: new Date(2026, 6, 9, 17, 0),
-        end: new Date(2026, 6, 9, 22, 0),
+        start: japanTime("2026-07-09", "17:00"),
+        end: japanTime("2026-07-09", "22:00"),
         restMinutes: 0, // 5h
         jobId: restaurant.id,
       },
       {
-        start: new Date(2026, 6, 10, 9, 0),
-        end: new Date(2026, 6, 10, 17, 0),
+        start: japanTime("2026-07-10", "09:00"),
+        end: japanTime("2026-07-10", "17:00"),
         restMinutes: 60, // 7h
         jobId: hotel.id,
       },
       {
-        start: new Date(2026, 6, 12, 9, 0),
-        end: new Date(2026, 6, 12, 16, 0),
+        start: japanTime("2026-07-12", "09:00"),
+        end: japanTime("2026-07-12", "16:00"),
         restMinutes: 0, // 7h
         jobId: cafe.id,
       },
@@ -145,8 +172,8 @@ async function main() {
       // Normal week
       // =========================
       {
-        start: new Date(2026, 6, 15, 10, 0),
-        end: new Date(2026, 6, 15, 16, 0),
+        start: japanTime("2026-07-15", "10:00"),
+        end: japanTime("2026-07-15", "16:00"),
         restMinutes: 30, // 5.5h
         jobId: hotel.id,
       },
@@ -157,8 +184,8 @@ async function main() {
       // Working = 9.5h
       // =========================
       {
-        start: new Date(2026, 6, 18, 9, 0),
-        end: new Date(2026, 6, 18, 19, 0),
+        start: japanTime("2026-07-18", "09:00"),
+        end: japanTime("2026-07-18", "19:00"),
         restMinutes: 30,
         jobId: lawson.id,
       },
@@ -167,54 +194,54 @@ async function main() {
       // Rest of month (Normal)
       // =========================
       {
-        start: new Date(2026, 6, 21, 17, 0),
-        end: new Date(2026, 6, 21, 22, 0),
+        start: japanTime("2026-07-21", "17:00"),
+        end: japanTime("2026-07-21", "22:00"),
         restMinutes: 15,
         jobId: restaurant.id,
       },
       {
-        start: new Date(2026, 6, 23, 10, 0),
-        end: new Date(2026, 6, 23, 18, 0),
+        start: japanTime("2026-07-23", "10:00"),
+        end: japanTime("2026-07-23", "18:00"),
         restMinutes: 60,
         jobId: hotel.id,
       },
       {
-        start: new Date(2026, 6, 25, 9, 0),
-        end: new Date(2026, 6, 25, 17, 0),
+        start: japanTime("2026-07-25", "09:00"),
+        end: japanTime("2026-07-25", "17:00"),
         restMinutes: 60,
         jobId: lawson.id,
       },
       {
-        start: new Date(2026, 6, 28, 17, 0),
-        end: new Date(2026, 6, 28, 22, 0),
+        start: japanTime("2026-07-28", "17:00"),
+        end: japanTime("2026-07-28", "22:00"),
         restMinutes: 15,
         jobId: restaurant.id,
       },
       {
-        start: new Date(2026, 6, 30, 10, 0),
-        end: new Date(2026, 6, 30, 18, 0),
+        start: japanTime("2026-07-30", "10:00"),
+        end: japanTime("2026-07-30", "18:00"),
         restMinutes: 60,
         jobId: hotel.id,
       },
     ],
   });
 
-  await prisma.holidayPeriod.createMany({
+  await tx.holidayPeriod.createMany({
     data: {
       name: "夏休み",
-      startDate: new Date(2026, 6, 21), // July 21, 2026
-      endDate: new Date(2026, 7, 31), // August 31, 2026
-      userId: user.id,
+      startDate: japanTime("2026-07-21", "00:00"), // July 21, 2026
+      endDate: japanTime("2026-08-31", "00:00"), // August 31, 2026
+      userId,
     },
   });
-
-  console.log("✅ Seed completed");
 }
 
 main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
+  .catch(() => {
+    console.error(
+      "Seed failed. Check the local database and empty SEED_USER_ID account.",
+    );
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();

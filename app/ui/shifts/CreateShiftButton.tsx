@@ -1,6 +1,7 @@
 "use client";
 
 import type { Job } from "@/app/generated/prisma/browser";
+import { formatLocalDate } from "@/app/lib/dateUtils";
 import { createShift } from "@/app/lib/actions/shifts";
 import ShiftForm from "@/app/ui/shifts/ShiftForm";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ export default function CreateShiftButton({
   jobs: Job[];
   date: Date;
 }) {
-  const action = createShift.bind(null, date);
+  const action = createShift.bind(null, formatLocalDate(date));
 
   return (
     <ShiftForm

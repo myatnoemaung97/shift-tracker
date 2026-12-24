@@ -1,7 +1,7 @@
 "use client";
 
 import type { Job } from "@/app/generated/prisma/browser";
-import { dateToWeekday, getHolidayName } from "@/app/lib/calendarUtils";
+import { dateToWeekday, dateToHoliday } from "@/app/lib/calendarUtils";
 import { Field, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,7 +56,7 @@ export default function ShiftForm({
   initialValues,
   trigger,
 }: ShiftFormProps) {
-  const holiday = getHolidayName(date);
+  const holiday = dateToHoliday(date);
   const weekday = dateToWeekday(date);
   const weekend = date.getDay() === 0 || date.getDay() === 6;
 
@@ -87,7 +87,7 @@ export default function ShiftForm({
                 (holiday || weekend) && "text-red-500",
               )}
             >
-              {`${date.toLocaleDateString()} (${weekday})`}
+              {`${date.toLocaleDateString("ja-JP")} (${weekday})`}
               {holiday && <span> · {holiday}</span>}
             </DialogDescription>
           </DialogHeader>

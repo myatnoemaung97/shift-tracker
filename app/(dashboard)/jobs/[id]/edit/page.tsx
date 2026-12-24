@@ -1,3 +1,4 @@
+import { getUser } from "@/app/lib/actions/auth";
 import EditJobForm from "@/app/ui/jobs/edit-form";
 import { prisma } from "@/app/lib/prisma";
 import { notFound } from "next/navigation";
@@ -6,19 +7,21 @@ import { IoIosArrowBack } from "react-icons/io";
 import { colorMap } from "@/app/lib/colorMap";
 
 export default async function Page(props: { params: Promise<{ id: string }> }) {
+  const user = await getUser();
   const params = await props.params;
   const id = params.id;
 
   const job = await prisma.job.findUnique({
     where: {
-      id: id,
+      id,
+      userId: user.id,
     },
   });
 
   if (!job) {
     notFound();
   }
-  
+
   const styles = colorMap[job.color];
 
   return (

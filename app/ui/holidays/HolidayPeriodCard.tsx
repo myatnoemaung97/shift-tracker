@@ -22,8 +22,13 @@ export default function HolidayPeriodCard({
           {icon} {period.name}
         </span>
         <span>
-          {period.startDate.toLocaleDateString("ja-JP")} -{" "}
-          {period.endDate.toLocaleDateString("ja-JP")}
+          {period.startDate.toLocaleDateString("ja-JP", {
+            timeZone: "Asia/Tokyo",
+          })}{" "}
+          -{" "}
+          {period.endDate.toLocaleDateString("ja-JP", {
+            timeZone: "Asia/Tokyo",
+          })}
         </span>
         <span className="text-sm text-gray-500">{totalDays}日間</span>
       </div>

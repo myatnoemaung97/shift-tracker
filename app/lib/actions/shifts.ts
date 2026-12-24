@@ -1,6 +1,8 @@
 "use server";
 
+import { getUser } from "@/app/lib/actions/auth";
 import { revalidatePath } from "next/cache";
+import { japanTime, shiftsPath } from "@/app/lib/dateUtils";
 import { CreateShift } from "@/app/lib/zod/schemas";
 import { ShiftState } from "@/app/lib/types";
 import { prisma } from "@/app/lib/prisma";
@@ -8,12 +10,13 @@ import { redirectAndRevalidate } from "@/app/lib/helpers";
 import { cookies } from "next/headers";
 
 export async function createShift(
-  date: Date,
+  date: string,
   _prevState: ShiftState | undefined,
   formData: FormData,
 ) {
-  console.log("createShift");
+  const user = await getUser();
   const validatedFields = CreateShift.safeParse({
+    date,
     jobId: formData.get("jobId"),
     start: formData.get("start"),
     end: formData.get("end"),
@@ -35,37 +38,19 @@ export async function createShift(
 
   const { jobId, start, end, restMinutes } = validatedFields.data;
 
-  const [startHours, startMinutes] = start.split(":").map(Number);
-  const [endHours, endMinutes] = end.split(":").map(Number);
-
-  const startDate = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-    startHours,
-    startMinutes,
-  );
-
-  const endDate = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-    endHours,
-    endMinutes,
-  );
+  const startDate = japanTime(date, start);
+  const endDate = japanTime(date, end);
 
   try {
     await prisma.shift.create({
       data: {
-        jobId,
+        job: { connect: { id: jobId, userId: user.id, archivedAt: null } },
         start: startDate,
         end: endDate,
         restMinutes,
       },
     });
-  } catch (error) {
-    console.error(error);
-
+  } catch {
     return {
       message: "シフトを作成できませんでした。",
       errors: {},
@@ -79,18 +64,18 @@ export async function createShift(
   }
 
   (await cookies()).set("toast", "シフトを作成しました。", { maxAge: 3 });
-  redirectAndRevalidate(
-    `/shifts?year=${date.getFullYear()}&month=${date.getMonth() + 1}&selected=${date.getDate()}`,
-  );
+  redirectAndRevalidate(shiftsPath(date));
 }
 
 export async function updateShift(
   id: string,
-  date: Date,
+  date: string,
   _prevState: ShiftState | undefined,
   formData: FormData,
 ) {
+  const user = await getUser();
   const validatedFields = CreateShift.safeParse({
+    date,
     jobId: formData.get("jobId"),
     start: formData.get("start"),
     end: formData.get("end"),
@@ -112,38 +97,20 @@ export async function updateShift(
 
   const { jobId, start, end, restMinutes } = validatedFields.data;
 
-  const [startHours, startMinutes] = start.split(":").map(Number);
-  const [endHours, endMinutes] = end.split(":").map(Number);
-
-  const startDate = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-    startHours,
-    startMinutes,
-  );
-
-  const endDate = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-    endHours,
-    endMinutes,
-  );
+  const startDate = japanTime(date, start);
+  const endDate = japanTime(date, end);
 
   try {
     await prisma.shift.update({
-      where: { id },
+      where: { id, job: { userId: user.id } },
       data: {
-        jobId,
+        job: { connect: { id: jobId, userId: user.id } },
         start: startDate,
         end: endDate,
         restMinutes,
       },
     });
-  } catch (error) {
-    console.error(error);
-
+  } catch {
     return {
       message: "シフトを更新できませんでした。",
       errors: {},
@@ -157,18 +124,19 @@ export async function updateShift(
   }
 
   (await cookies()).set("toast", "シフトを更新しました。", { maxAge: 3 });
-  redirectAndRevalidate(
-    `/shifts?year=${date.getFullYear()}&month=${date.getMonth() + 1}&selected=${date.getDate()}`,
-  );
+  redirectAndRevalidate(shiftsPath(date));
 }
 
-export async function deleteShift(id: string, year: number, month: number) {
-  await prisma.shift.delete({
-    where: {
-      id: id,
-    },
+export async function deleteShift(id: string) {
+  const user = await getUser();
+  if (typeof id !== "string" || !id) return;
+
+  const result = await prisma.shift.deleteMany({
+    where: { id, job: { userId: user.id } },
   });
 
+  if (!result.count) return;
+
   (await cookies()).set("toast", "シフトを削除しました。", { maxAge: 3 });
-  revalidatePath(`/shifts?year=${year}&month=${month}`);
+  revalidatePath("/shifts");
 }

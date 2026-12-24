@@ -68,7 +68,7 @@ export default function HolidayForm({
             </DialogTitle>
 
             <DialogDescription>
-              長期休暇を設定すると、その期間中は週40時間で計算されます。
+              長期休暇はカレンダーに表示されます。週28時間の警告基準は変わりません。
             </DialogDescription>
           </DialogHeader>
 

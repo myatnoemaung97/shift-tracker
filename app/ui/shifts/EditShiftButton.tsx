@@ -7,13 +7,8 @@ import ShiftForm from "@/app/ui/shifts/ShiftForm";
 import { Button } from "@/components/ui/button";
 import { Pencil } from "lucide-react";
 
-function formatTimeForInput(date: Date) {
-  return date.toLocaleTimeString("ja-JP", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-}
+import { formatDateInput } from "@/app/lib/dateUtils";
+import { dateToString } from "@/app/lib/calendarUtils";
 
 export default function EditShiftButton({
   jobs,
@@ -22,18 +17,20 @@ export default function EditShiftButton({
   jobs: Job[];
   shift: ShiftWithJob;
 }) {
-  const action = updateShift.bind(null, shift.id, shift.start);
+  const day = formatDateInput(shift.start);
+  const [year, month, date] = day.split("-").map(Number);
+  const action = updateShift.bind(null, shift.id, day);
 
   return (
     <ShiftForm
       jobs={jobs}
-      date={shift.start}
+      date={new Date(year, month - 1, date)}
       mode="edit"
       action={action}
       initialValues={{
         jobId: shift.jobId,
-        start: formatTimeForInput(shift.start),
-        end: formatTimeForInput(shift.end),
+        start: dateToString(shift.start),
+        end: dateToString(shift.end),
         restMinutes: shift.restMinutes.toString(),
       }}
       trigger={

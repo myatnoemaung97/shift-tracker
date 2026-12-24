@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { MoreVertical, Pencil } from "lucide-react";
 import Link from "next/link";
 import { Job } from "@/app/generated/prisma/browser";
 import ArchiveJobButton from "@/app/ui/jobs/ArchiveJobButton";

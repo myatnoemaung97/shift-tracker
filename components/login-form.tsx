@@ -71,12 +71,6 @@ export function LoginForm({
               <Field>
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">パスワード</FieldLabel>
-                  <Link
-                    href="/forgot-password"
-                    className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
-                  >
-                    パスワードをお忘れですか？
-                  </Link>
                 </div>
 
                 <Input
@@ -106,10 +100,6 @@ export function LoginForm({
                 >
                   {pending ? "ログイン中..." : "ログイン"}
                 </Button>
-
-                {/* <Button variant="outline" type="button" disabled>
-                  Googleでログイン
-                </Button> */}
 
                 <FieldDescription className="text-center">
                   アカウントをお持ちでないですか？{" "}

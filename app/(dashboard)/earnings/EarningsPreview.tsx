@@ -1,4 +1,4 @@
-// app/(dashboard)/earnings/page.tsx
+// Unpublished design with sample data.
 
 import {
   Card,
@@ -58,7 +58,7 @@ const history = [
   },
 ];
 
-export default function Page() {
+export default function EarningsPreview() {
   return (
     <div className="space-y-6">
       {/* Summary */}

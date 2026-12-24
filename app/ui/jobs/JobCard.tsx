@@ -1,6 +1,6 @@
 import { colorMap } from "@/app/lib/colorMap";
 import { Job } from "@/app/generated/prisma/browser";
-import { Coffee, Clock, CalendarClock, ChevronRight } from "lucide-react";
+import { Coffee, Clock, ChevronRight } from "lucide-react";
 import { clsx } from "clsx";
 import Link from "next/link";
 import JobActionButton from "@/app/ui/jobs/JobActionButton";
@@ -42,7 +42,7 @@ export default function JobCard({ job }: { job: Job }) {
                   <span>～</span>
                   <span
                     className={clsx({
-                      "font-semibold": job.defaultStart,
+                      "font-semibold": job.defaultEnd,
                     })}
                   >
                     {job.defaultEnd ?? "未設定"}
@@ -61,20 +61,12 @@ export default function JobCard({ job }: { job: Job }) {
                       "font-semibold": job.defaultRestMinutes,
                     })}
                   >
-                    {job.defaultRestMinutes ?? "未設定"}分{" "}
+                    {job.defaultRestMinutes === null
+                      ? "未設定"
+                      : `${job.defaultRestMinutes}分`}
                   </span>{" "}
                 </span>
               </div>
-            </div>
-          </div>
-          <div className="text-xs flex justify-start gap-5 md:text-sm">
-            <div>
-              <h3 className="mb-1">今月の勤務時間</h3>
-              <span className="font-semibold">40時</span>
-            </div>
-            <div>
-              <h3 className="mb-1">今月の予想給与</h3>
-              <span className="font-semibold">￥50000</span>
             </div>
           </div>
         </div>
@@ -87,11 +79,6 @@ export default function JobCard({ job }: { job: Job }) {
           style.backgroundSoft,
         )}
       >
-        <div className="flex items-start gap-2">
-          <CalendarClock className="size-4" />
-          <h3>次回のシフト</h3>
-        </div>
-        <span className="font-semibold">20/06 (水) 14:00 ～ 19:00</span>
         <Link
           href="/shifts"
           className="bg-white p-2 rounded-md flex items-center gap-1"

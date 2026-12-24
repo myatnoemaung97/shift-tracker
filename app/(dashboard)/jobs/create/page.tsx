@@ -1,8 +1,10 @@
+import { getUser } from "@/app/lib/actions/auth";
 import CreateJobForm from "@/app/ui/jobs/create-form";
 import Link from "next/link";
 import { IoIosArrowBack } from "react-icons/io";
 
-export default function Page() {
+export default async function Page() {
+  await getUser();
   return (
     <>
       <div className="flex justify-start">

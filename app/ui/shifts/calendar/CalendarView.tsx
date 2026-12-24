@@ -6,7 +6,8 @@ import { ShiftWithJob } from "@/app/lib/types";
 import { Job } from "@/app/generated/prisma/browser";
 import JobLegend from "@/app/ui/shifts/JobLegend";
 import SelectedDayPanel from "@/app/ui/shifts/selectedDayPanel/SelectedDayPanel";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { formatDateInput, formatLocalDate } from "@/app/lib/dateUtils";
 import { HolidayPeriod } from "@/app/generated/prisma/browser";
 import { isDateInHoliday } from "@/app/lib/calendarUtils";
 
@@ -15,29 +16,20 @@ export default function CalendarView({
   jobs,
   year,
   month,
-  urlSelected,
   holidayPeriods,
 }: {
   shifts: ShiftWithJob[];
   jobs: Job[];
   year: number;
   month: number;
-  urlSelected: number;
   holidayPeriods: HolidayPeriod[];
 }) {
-  const [selectedDate, setSelectedDate] = useState(
-    new Date(year, month, urlSelected),
+  const params = useSearchParams();
+  const selectedDate = new Date(year, month, Number(params.get("selected")));
+  const day = formatLocalDate(selectedDate);
+  const panelShifts = shifts.filter(
+    (shift) => formatDateInput(shift.start) === day,
   );
-
-  const panelShifts = shifts.filter((shift) => {
-    const start = shift.start;
-
-    return (
-      start.getFullYear() === selectedDate?.getFullYear() &&
-      start.getMonth() === selectedDate?.getMonth() &&
-      start.getDate() === selectedDate?.getDate()
-    );
-  });
 
   const holidayPeriod = holidayPeriods.find((holiday) =>
     isDateInHoliday(selectedDate, holiday),
@@ -46,29 +38,23 @@ export default function CalendarView({
   return (
     <>
       <div className="border border-gray-100 shadow-md rounded-lg px-1 bg-white">
-        <MonthHeader
-          year={year}
-          month={month}
-          setSelectedDate={setSelectedDate}
-        />
+        <MonthHeader year={year} month={month} />
         <CalendarGrid
           shifts={shifts}
           year={year}
           month={month}
           selectedDate={selectedDate}
-          setSelectedDate={setSelectedDate}
           holidayPeriods={holidayPeriods}
         />
       </div>
       <JobLegend jobs={jobs} />
-      {selectedDate && (
-        <SelectedDayPanel
-          date={selectedDate}
-          shifts={panelShifts}
-          jobs={jobs}
-          holidayPeriod={holidayPeriod}
-        />
-      )}
+      <SelectedDayPanel
+        key={day}
+        date={selectedDate}
+        shifts={panelShifts}
+        jobs={jobs}
+        holidayPeriod={holidayPeriod}
+      />
     </>
   );
 }

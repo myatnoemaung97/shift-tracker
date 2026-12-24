@@ -27,7 +27,7 @@ export default function SelectedDayPanel({
         totalEarnings={Math.round(totals.totalEarnings)}
         holidayPeriod={holidayPeriod}
       />
-      {totals.totalEarnings > 0 ? (
+      {shifts.length > 0 ? (
         <div className="flex flex-col gap-2 mt-2">
           {shifts.map((shift) => (
             <ShiftCard key={shift.id} shift={shift} jobs={jobs} />

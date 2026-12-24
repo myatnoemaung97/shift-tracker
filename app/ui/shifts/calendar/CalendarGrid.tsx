@@ -4,36 +4,31 @@ import clsx from "clsx";
 import CalendarCell from "@/app/ui/shifts/calendar/CalendarCell";
 import {
   cellIndexToDate,
-  cellIndexToShifts,
-  isSameDay,
+  findLimitExceedingWeeks,
+  isDateInHoliday,
 } from "@/app/lib/calendarUtils";
+import { formatDateInput, formatLocalDate } from "@/app/lib/dateUtils";
 import { ShiftWithJob } from "@/app/lib/types";
 import { weekDays } from "@/app/lib/weekDays";
-import { formatLocalDate } from "@/app/lib/calendarUtils";
-import { calculateWeeklyHours } from "@/app/lib/calendarUtils";
-import { findLimitExceedingWeeks } from "@/app/lib/calendarUtils";
 import { HolidayPeriod } from "@/app/generated/prisma/browser";
-import { isDateInHoliday } from "@/app/lib/calendarUtils";
 
 export default function CalendarGrid({
   shifts,
   year,
   month,
   selectedDate,
-  setSelectedDate,
   holidayPeriods,
 }: {
   shifts: ShiftWithJob[];
   year: number;
   month: number;
   selectedDate: Date;
-  setSelectedDate: (date: Date) => void;
   holidayPeriods: HolidayPeriod[];
 }) {
   const shiftsByDate = new Map<string, ShiftWithJob[]>();
 
   for (const shift of shifts) {
-    const key = formatLocalDate(shift.start);
+    const key = formatDateInput(shift.start);
 
     if (!shiftsByDate.has(key)) {
       shiftsByDate.set(key, []);
@@ -48,11 +43,8 @@ export default function CalendarGrid({
     return {
       index: i,
       date,
-      shifts: cellIndexToShifts(i, year, month, shiftsByDate),
-      weeklyHours: calculateWeeklyHours(shifts, date),
-      holiday: holidayPeriods.find((holiday) =>
-      isDateInHoliday(date, holiday)
-    ),
+      shifts: shiftsByDate.get(formatLocalDate(date)) ?? [],
+      holiday: holidayPeriods.find((holiday) => isDateInHoliday(date, holiday)),
     };
   });
 
@@ -80,16 +72,14 @@ export default function CalendarGrid({
         ))}
       </div>
       <div className="grid grid-cols-7 gap-1 mt-1 divide-x divide-y divide-gray-700">
-        {cells.map(({ index, date, shifts, weeklyHours, holiday }) => (
+        {cells.map(({ index, date, shifts, holiday }) => (
           <CalendarCell
             key={index}
             date={date}
             year={year}
             month={month}
-            isSelected={isSameDay(selectedDate, date)}
+            isSelected={selectedDate.getTime() === date.getTime()}
             shifts={shifts}
-            setSelectedDate={setSelectedDate}
-            weeklyHours={weeklyHours}
             isWeeklyLimitExceeded={exceededDates.has(formatLocalDate(date))}
             holidayPeriod={holiday}
           />
